@@ -12,7 +12,8 @@
 # and "composer install" bring them back: node_modules, bower_components,
 # .pnpm-store, .yarn/cache, .yarn/unplugged and every vendor/ folder that has a
 # composer.json next to it (other folders named vendor are kept). Package
-# manager download caches (~/.npm, ~/.cache, ...) are skipped too.
+# manager download caches (~/.npm, ~/.cache, ...) and every folder named
+# "Cache" or "cache" (any depth) are skipped too.
 # Each run writes these rules to ~/.config/backup-ubuntu/restic-excludes.txt.
 # Your own extra rules (restic patterns, one per line) go into
 #   ~/.config/backup-ubuntu/exclude.txt
@@ -73,6 +74,7 @@
 # No-install alternative (one full archive each time, no incremental runs):
 # a single sequential stream is still fast because the drive never seeks.
 #   tar -C "$HOME" --exclude=./.cache --exclude=./.local/share/Trash \
+#       --exclude=Cache --exclude=cache \
 #       --exclude=./.npm --exclude=node_modules --exclude=bower_components \
 #       --exclude=.yarn/cache --exclude=.pnpm-store -cf - . \
 #     | zstd -T0 -3 > /media/<you>/<Drive>/home-$(date +%F).tar.zst
@@ -261,8 +263,11 @@ log "Searching for composer projects (vendor/ folders to skip)..."
   echo "# caches and trash"
   echo "$HOME/.cache"
   echo "$HOME/.local/share/Trash"
-  echo "$HOME/.var/app/*/cache"
   echo "$HOME/snap/*/*/.cache"
+  echo
+  echo "# every folder named Cache or cache, any depth"
+  echo "Cache"
+  echo "cache"
   echo
   echo "# package manager download caches"
   echo "$HOME/.npm"
@@ -282,6 +287,7 @@ log "Searching for composer projects (vendor/ folders to skip)..."
   echo "# composer vendor/ folders (composer install brings them back)"
   find "$HOME" -xdev \
        \( -name node_modules -o -name vendor -o -name .git -o -name .cache \
+          -o -name Cache -o -name cache \
           -o -path "$HOME/.local/share/Trash" -o -path "$HOME/snap" -o -path "$HOME/.var" \) -prune \
        -o -type f -name composer.json -printf '%h\n' 2>/dev/null |
     while IFS= read -r dir; do
